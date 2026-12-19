@@ -9,7 +9,22 @@ test('synthetic protobuf • release required, sustained only, one press per hol
 })
 test('synthetic protobuf • stale, unstable, replay and missing data',()=>{
  const read=gate()
- for(const p of [packet(0,0),packet(100,90),packet(400,90,false),packet(550,90),packet(600,1),packet(700,99),packet(700,99),packet(1800,99),Buffer.alloc(0)])assert.equal(read(p).hit,false)
+ for(const p of [packet(0,0),packet(100,90),packet(400,90,false),packet(550,90),packet(600,1),packet(700,99),packet(700,99),packet(1800,99),Buffer.alloc(0)])assert.ok(!read(p)?.hit)
  assert.deepEqual(options.requestedMetrics,[14])
  assert.equal(options.enableTelemetry,false)
+})
+
+test('hold state survives duplicates, resets on bad data and requires a new release',()=>{
+ const read=gate()
+ assert.equal(read(packet(0,85)).phase,'release')
+ assert.equal(read(packet(100,10)).phase,'ready')
+ assert.equal(read(packet(200,90)).phase,'holding')
+ assert.equal(read(packet(200,90)),null)
+ assert.equal(read(Buffer.alloc(0)),null)
+ assert.equal(read(packet(400,90,false)).phase,'waiting')
+ assert.equal(read(packet(600,90)).phase,'release')
+ assert.equal(read(packet(700,34)).phase,'ready')
+ assert.equal(read(packet(800,70)).phase,'holding')
+ assert.equal(read(packet(1199,70)).hit,false)
+ assert.equal(read(packet(1200,70)).hit,true)
 })

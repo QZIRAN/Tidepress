@@ -14,16 +14,20 @@ button:hover,a:hover{background:#ede1bf}:focus-visible{outline:4px solid #a63117
 #lock{background:#103945;color:white;width:100%;font-weight:bold;margin:12px 0;font-size:22px}
 #choices{display:grid;gap:6px;margin-top:16px}#choices button{text-align:left}
 [aria-current=true]{background:#ffb77b;font-weight:700}footer{border-bottom:1px solid;padding:10px 0}
-#mode{font-weight:bold}#cam{background:#fff}p{margin:12px 0}a[hidden]{display:none}
+#mode{font-weight:bold}
+#switch{font-size:16px}#switch:empty{display:none}
+#choices[hidden]{display:none}
+main>*{min-width:0}
+@media(max-width:480px){body{font-size:16px}header small{letter-spacing:1px}button,select,a{padding:10px}h2{overflow-wrap:anywhere}}#cam{background:#fff}p{margin:12px 0}a[hidden]{display:none}
 @media(max-width:780px){main{grid-template-columns:1fr}h1,h2{font-size:36px}}
 </style>
 <header><h1><span>≈</span> Tidepress</h1><small>Coastal print studio &nbsp; / &nbsp; No. 01</small></header>
-<footer><span id="mode">Manual · Camera off</span><button id="cam">Set up live control</button></footer><main><figure><canvas width="1200" height="1080" role="img" aria-label="Seascape preview"></canvas><figcaption id="caption"></figcaption></figure>
-<section><b id="stage"></b><h2 id="title" aria-live="polite"></h2>
+<footer><div><span id="mode" role="status">Manual · Camera off</span> <span id="switch"></span></div><button id="cam">Set up live control</button></footer><main><figure><canvas width="1200" height="1080" role="img" aria-label="Seascape preview"></canvas><figcaption id="caption"></figcaption></figure>
+<section><div aria-live="polite" aria-atomic="true"><b id="stage"></b><h2 id="title"></h2></div>
 <div id="choices"></div><button id="lock">Lock layer · Space</button>
 <div class="row"><button id="undo">Undo</button><label>Cycle <select id="speed"><option value="3000">3 sec</option><option value="6000">6 sec</option><option value="10000">10 sec</option><option value="0">Paused</option></select></label>
 <a id="save" hidden download="tidepress.png">Save PNG</a></div>
-<p>Press Space as each layer comes around, or pick it directly. Use arrow keys to browse.</p></section></main>
+<p>Press Space as each layer comes around, or pick it directly. Use arrow keys to browse. Press P to pause or resume.</p></section></main>
 
 <p id="hint">Optional hands-free mode uses a smile as a switch. Relax first, then smile for 0.4 seconds. Escape stops the camera.</p>
 <script src="studio.js"></script></html>

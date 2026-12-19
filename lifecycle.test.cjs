@@ -77,7 +77,7 @@ test('synthetic SDK packet reaches renderer only as a switch and score',async()=
  assert.equal(sdk.started,true)
  const expression=[0,90,90].map((confidence,i)=>({stable:true,timestamp:500000*i,scores:[{type:5,confidence}]}))
  sdk.emit('metrics',Metrics.encode({face:{expression}}).finish())
- assert.equal(JSON.stringify(h.messages.at(-1)),JSON.stringify({live:true,hit:true,value:90}))
+ assert.equal(JSON.stringify(h.messages.at(-1)),JSON.stringify({live:true,hit:true,value:90,phase:'release'}))
  h.request('stop');await settle()
 })
 for(const event of ['stop','blur','close','timeout','render-process-gone','did-start-loading','error','bad packet','start failure']){

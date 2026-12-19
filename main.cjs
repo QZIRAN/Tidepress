@@ -45,7 +45,10 @@ ipcMain.on('start',async event=>{
   const sdk=active=new SmartSpectraSDK({...options,apiKey:key})
   sdk.on('metrics',buf=>{
    if(active!==sdk)return
-   try{send({live:true,...read(buf)})}catch{stop('Stopped · invalid packet')}
+   try{
+    const sample=read(buf)
+    if(sample)send({live:true,...sample})
+   }catch{stop('Stopped · invalid packet')}
   })
   sdk.on('error',()=>{if(active===sdk)stop('Stopped · check camera, key and credits')})
   sdk.useCamera(CameraSelection.default)

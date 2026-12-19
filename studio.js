@@ -2,7 +2,7 @@ const by=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas'),c=canvas.getContext('2d')
 const layers=[['Apricot sun','Moonrise','Coral dusk'],['Quiet bay','Twin cliffs','Island chain'],['Paper sail','Beacon','Three gulls'],['Ripple','Rolling swell','High tide']]
 const names=['Sky','Shore','Visitor','Water']
-let stack=[],pick=0,cycle,live=false,stale
+let stack=[],pick=0,cycle,live=false,stale,holding=false,ignoreHold=false,previousSpeed='3000'
 function draw([sky,shore,visitor,water]){
  const ink='#103945',paper='#fff3cd',red='#e35637',sea='#348b88'
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
@@ -40,7 +40,7 @@ function draw([sky,shore,visitor,water]){
 }
 function schedule(){
  clearInterval(cycle)
- if(stack.length<4&&+by('speed').value)cycle=setInterval(()=>browse(1),+by('speed').value)
+ if(!holding&&stack.length<4&&+by('speed').value)cycle=setInterval(()=>browse(1),+by('speed').value)
 }
 function render(){
  const n=stack.length,done=n===4
@@ -56,13 +56,25 @@ function render(){
   if(!done){button.textContent=(i===pick?'▸ ':'　')+layers[n][i];button.setAttribute('aria-current',i===pick)}
  }
  by('undo').disabled=!n
+ by('cam').disabled=done&&!live
  by('lock').textContent=done?'New print · Space':'Lock layer · Space'
  by('save').hidden=!done
  if(done)by('save').href=canvas.toDataURL()
  else by('save').removeAttribute('href')
 }
-function browse(d){if(stack.length<4){pick=(pick+d+3)%3;render()}}
+function cancelHold(){
+ if(holding)ignoreHold=true
+ holding=false
+}
+function browse(d){
+ if(stack.length<4){
+  cancelHold()
+  pick=(pick+d+3)%3
+  render()
+ }
+}
 function lock(){
+ cancelHold()
  if(stack.length===4)stack=[]
  else stack.push(pick)
  if(stack.length===4&&live)window.press.stop()
@@ -74,26 +86,72 @@ for(let i=0;i<3;i++){
  by('choices').append(button)
 }
 by('lock').onclick=lock
-by('undo').onclick=()=>{pick=stack.pop()??0;render();schedule()}
-by('speed').onchange=schedule
+by('undo').onclick=()=>{
+ cancelHold()
+ pick=stack.pop()??0
+ render();schedule();by('lock').focus()
+}
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)by('speed').value='0'
+by('speed').onchange=()=>{
+ if(+by('speed').value)previousSpeed=by('speed').value
+ schedule()
+}
+function toggleCycle(){
+ const speed=by('speed')
+ speed.value=+speed.value?'0':previousSpeed
+ schedule()
+ by('lock').focus()
+}
 document.onkeydown=e=>{
  if(e.key==='Escape')window.press?.stop()
- if(e.target.tagName==='SELECT')return
+ if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='SELECT')return
+ if(e.code==='KeyP'&&!e.repeat)toggleCycle()
  if(e.code==='Space'&&(!e.target.closest('button,a')||e.target===by('lock'))){e.preventDefault();if(!e.repeat)lock()}
- if(['ArrowLeft','ArrowRight'].includes(e.key)){browse(e.key==='ArrowLeft'?-1:1);schedule()}
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault()
+  browse(e.key==='ArrowLeft'?-1:1)
+  schedule();by('lock').focus()
+ }
 }
 if(!window.press){
  by('cam').hidden=true
  by('hint').textContent='Browser preview · manual controls only. Live control requires the desktop app.'
 }else{
  by('cam').onclick=()=>live?window.press.stop():window.press.start()
+ const prompts={
+  waiting:'Waiting for stable signal',
+  ready:'Ready · Smile to select',
+  holding:'Holding · Keep smiling',
+  release:'Relax to rearm'
+ }
+ function showSignal(phase,value){
+  const shouldHold=phase==='holding'&&!ignoreHold
+  if(shouldHold!==holding){holding=shouldHold;schedule()}
+  const status='Camera on · '+(ignoreHold?'Relax to rearm':prompts[phase])
+  if(by('mode').textContent!==status)by('mode').textContent=status
+  by('switch').textContent=value==null?'':'SmartSpectra HAPPY '+value+'%'
+ }
  window.press.listen(data=>{
   clearTimeout(stale)
+  const starting=!live&&data.live
   live=!!data.live
   by('cam').textContent=live?'Stop camera · Esc':'Set up live control'
-  by('mode').textContent=live?'Camera on · SmartSpectra · '+(data.value==null?'Waiting for stable signal':'Smile '+data.value+'%'):data.status
-  if(live)stale=setTimeout(()=>by('mode').textContent='Camera on · Waiting for signal',1500)
-  if(live&&data.hit&&stack.length<4)lock()
+  by('cam').disabled=stack.length===4&&!live
+  if(!live){
+   by('mode').textContent=data.status
+   by('switch').textContent=''
+   ignoreHold=false
+   if(holding){holding=false;schedule()}
+   return
+  }
+  if(starting){by('lock').focus();schedule()}
+  if(data.phase==='ready')ignoreHold=false
+  if(data.hit&&!ignoreHold&&stack.length<4){
+   holding=false
+   lock()
+  }
+  showSignal(data.phase??'waiting',data.value)
+  stale=setTimeout(()=>showSignal('waiting',null),1500)
  })
 }
 render();schedule()
