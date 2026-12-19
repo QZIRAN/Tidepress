@@ -1,0 +1,99 @@
+const by=id=>document.getElementById(id)
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d')
+const layers=[['Apricot sun','Moonrise','Coral dusk'],['Quiet bay','Twin cliffs','Island chain'],['Paper sail','Beacon','Three gulls'],['Ripple','Rolling swell','High tide']]
+const names=['Sky','Shore','Visitor','Water']
+let stack=[],pick=0,cycle,live=false,stale
+function draw([sky,shore,visitor,water]){
+ const ink='#103945',paper='#fff3cd',red='#e35637',sea='#348b88'
+ const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+ const shape=(d,color)=>{c.fillStyle=color;c.fill(new Path2D(d))}
+ const disk=(x,y,r,color)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=color;c.fill()}
+ const bg=['#ffca87','#224765','#ff9476'][sky]
+ rect(0,0,1200,1080,bg)
+ disk(800,330,sky===2?295:198,sky===1?paper:red)
+ if(sky===1)disk(733,277,181,bg)
+ for(let i=0;i<45;i++)rect((i*391)%1200,50+(i*137)%470,sky===1?5:20+i%7*18,4,paper)
+ shape(['M0 420 Q260 460 550 640 H0Z','M0 260 L218 347 305 600 720 640H0Z M1200 404L923 470 819 640H1200Z','M0 620 Q280 230 574 640 Q940 360 1200 590V666H0Z'][shore],ink)
+ rect(0,625,1200,455,sea)
+ for(let j=0;j<24;j++)rect(690+Math.sin(j*8)*65,630+j*14,215-j*5,7,paper)
+ if(visitor===0){
+ shape('M372 687L650 687 600 743H421Z',ink)
+ shape('M516 665V348L365 665Z',paper)
+ shape('M531 665V399L642 665Z',red)
+ }else if(visitor===1){
+ shape('M240 687Q410 533 660 687Z',ink)
+ shape('M392 604L421 340H489L522 604Z',paper)
+ shape('M409 450H502L509 510H403Z M381 340L455 276 529 340Z',red)
+ rect(402,340,104,57,ink);rect(435,349,40,39,paper)
+ }else for(const [x,y] of [[295,230],[480,340],[595,180]]){
+ c.save();c.translate(x,y);shape('M-90 0Q-35 -12 0 22Q28 -12 90 0Q25 5 0 51Q-32 7 -90 0',sky===1?paper:ink);c.restore()
+ }
+ for(let j=0;j<12;j++){
+ const path=new Path2D()
+ for(let x=0;x<=1200;x+=3)path.lineTo(x,790+j*28+(8+water*22)*Math.sin(x/(30+water*27)+j*.7))
+ path.lineTo(1200,1100);path.lineTo(0,1100);path.closePath()
+ c.fillStyle=j%3===0?ink:sea;c.fill();c.strokeStyle=paper;c.lineWidth=5;c.stroke(path)
+ }
+ let seed=91
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let i=0;i<17000;i++)rect(rand()*1200,rand()*1080,rand()*5,2,i%2?'#fff4cd45':'#082e3828')
+}
+function schedule(){
+ clearInterval(cycle)
+ if(stack.length<4&&+by('speed').value)cycle=setInterval(()=>browse(1),+by('speed').value)
+}
+function render(){
+ const n=stack.length,done=n===4
+ const scene=layers.map((_,i)=>stack[i]??(i===n?pick:0))
+ draw(scene)
+ by('stage').textContent=done?'Edition complete':(n+1)+' / 4   ·   '+names[n]
+ by('title').textContent=done?'Your print':layers[n][pick]
+ by('caption').textContent=(done?'Finished':'Preview')+' · '+scene.map((v,i)=>layers[i][v]).join(' / ')
+ canvas.setAttribute('aria-label',by('caption').textContent)
+ by('choices').hidden=done
+ for(const [i,button] of [...by('choices').children].entries()){
+  button.hidden=done
+  if(!done){button.textContent=(i===pick?'▸ ':'　')+layers[n][i];button.setAttribute('aria-current',i===pick)}
+ }
+ by('undo').disabled=!n
+ by('lock').textContent=done?'New print · Space':'Lock layer · Space'
+ by('save').hidden=!done
+ if(done)by('save').href=canvas.toDataURL()
+ else by('save').removeAttribute('href')
+}
+function browse(d){if(stack.length<4){pick=(pick+d+3)%3;render()}}
+function lock(){
+ if(stack.length===4)stack=[]
+ else stack.push(pick)
+ if(stack.length===4&&live)window.press.stop()
+ pick=0;render();schedule()
+}
+for(let i=0;i<3;i++){
+ const button=document.createElement('button')
+ button.onclick=()=>{pick=i;lock();by('lock').focus()}
+ by('choices').append(button)
+}
+by('lock').onclick=lock
+by('undo').onclick=()=>{pick=stack.pop()??0;render();schedule()}
+by('speed').onchange=schedule
+document.onkeydown=e=>{
+ if(e.key==='Escape')window.press?.stop()
+ if(e.target.tagName==='SELECT')return
+ if(e.code==='Space'&&(!e.target.closest('button,a')||e.target===by('lock'))){e.preventDefault();if(!e.repeat)lock()}
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){browse(e.key==='ArrowLeft'?-1:1);schedule()}
+}
+if(!window.press){
+ by('cam').hidden=true
+ by('hint').textContent='Browser preview · manual controls only. Live control requires the desktop app.'
+}else{
+ by('cam').onclick=()=>live?window.press.stop():window.press.start()
+ window.press.listen(data=>{
+  clearTimeout(stale)
+  live=!!data.live
+  by('cam').textContent=live?'Stop camera · Esc':'Set up live control'
+  by('mode').textContent=live?'Camera on · SmartSpectra · '+(data.value==null?'Waiting for stable signal':'Smile '+data.value+'%'):data.status
+  if(live)stale=setTimeout(()=>by('mode').textContent='Camera on · Waiting for signal',1500)
+  if(live&&data.hit&&stack.length<4)lock()
+ })
+}
+render();schedule()
