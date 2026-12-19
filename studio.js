@@ -2,6 +2,12 @@ const by=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas'),c=canvas.getContext('2d')
 const layers=[['Apricot sun','Moonrise','Coral dusk'],['Quiet bay','Twin cliffs','Island chain'],['Paper sail','Beacon','Three gulls'],['Ripple','Rolling swell','High tide']]
 const names=['Sky','Shore','Visitor','Water']
+const descriptions=[
+ ['A red sun hangs in an apricot sky.', 'A cream crescent shines against a dark blue sky.', 'A wide red sun nearly touches the horizon in a coral sky.'],
+ ['A low headland slopes down from the left.', 'Dark cliffs frame the sea on both sides.', 'Two rounded islands rise along the horizon.'],
+ ['A boat with red and cream sails crosses the bay.', 'A red and white lighthouse stands on a rock.', 'Three gulls fly across the sky.'],
+ ['Small cream ripples stripe the teal water.', 'Long waves roll across the foreground.', 'Tall waves overlap in bands of navy and teal.']
+]
 let stack=[],pick=0,cycle,live=false,stale,holding=false,ignoreHold=false,previousSpeed='3000'
 function draw([sky,shore,visitor,water]){
  const ink='#103945',paper='#fff3cd',red='#e35637',sea='#348b88'
@@ -50,7 +56,7 @@ function render(){
  by('stage').textContent=done?'Edition complete':(n+1)+' / 4   ·   '+names[n]
  by('title').textContent=done?'Your print':layers[n][pick]
  by('caption').textContent=(done?'Finished':'Preview')+' · '+scene.map((v,i)=>layers[i][v]).join(' / ')
- canvas.setAttribute('aria-label',by('caption').textContent)
+ canvas.setAttribute('aria-label',(done?'Finished print. ':'Preview. ')+scene.map((v,i)=>descriptions[i][v]).join(' '))
  by('choices').hidden=done
  for(const [i,button] of [...by('choices').children].entries()){
   button.hidden=done
@@ -71,8 +77,13 @@ function render(){
   ?'Press Space on Save PNG to keep the artwork. Undo revisits the water layer. New print clears this print.'
   :'Press Space to lock a layer. Use arrow keys to browse, or pick a choice directly. With Lock focused, P pauses or resumes.'
  by('save').hidden=!done
- if(done)by('save').href=canvas.toDataURL()
- else by('save').removeAttribute('href')
+}
+by('save').onclick=()=>{
+ if(stack.length!==4)return
+ const download=document.createElement('a')
+ download.download='tidepress.png'
+ download.href=canvas.toDataURL('image/png')
+ download.click()
 }
 function cancelHold(){
  if(holding)ignoreHold=true
@@ -107,10 +118,12 @@ by('undo').onclick=()=>{
 }
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)by('speed').value='0'
 by('speed').onchange=()=>{
+ cancelHold()
  if(+by('speed').value)previousSpeed=by('speed').value
  schedule()
 }
 function toggleCycle(){
+ cancelHold()
  const speed=by('speed')
  speed.value=+speed.value?'0':previousSpeed
  schedule()
@@ -128,7 +141,7 @@ document.onkeydown=e=>{
   return
  }
  if(e.code==='KeyP'&&!e.repeat&&document.activeElement===by('lock'))toggleCycle()
- if(e.code==='Space'&&(!e.target.closest('button,a')||e.target===by('lock'))){e.preventDefault();if(!e.repeat)lock()}
+ if(e.code==='Space'&&(!e.target.closest('button')||e.target===by('lock'))){e.preventDefault();if(!e.repeat)lock()}
  if(['ArrowLeft','ArrowRight'].includes(e.key)){
   e.preventDefault()
   browse(e.key==='ArrowLeft'?-1:1)

@@ -41,12 +41,16 @@ app.whenReady().then(async()=>{
  await run("for(let i=0;i<4;i++)by('lock').click()")
  await audit('Complete')
  assert.equal(await run('document.activeElement.id'),'save')
- // Verify the real focused link receives one action, without saving a file.
+ // Verify the real focused button receives one action, without saving a file.
  await run(`window.saveRequests=0
-  by('save').addEventListener('click',e=>{e.preventDefault();window.saveRequests++})
+  HTMLAnchorElement.prototype.click=function(){
+   if(this.download==='tidepress.png'&&this.href.startsWith('data:image/png;base64,'))window.saveRequests++
+  }
   for(const repeat of [false,true])document.activeElement.dispatchEvent(
    new KeyboardEvent('keydown',{key:' ',code:'Space',repeat,bubbles:true,cancelable:true}))`)
  assert.equal(await run('window.saveRequests'),1)
+ assert.equal(await run("document.querySelectorAll('a[href]').length"),0)
+ assert.match(await run("canvas.getAttribute('aria-label')"),/^Finished print.*low headland.*boat.*ripples/)
  assert.equal(await run("by('title').textContent"),'Your print')
  assert.equal(await run("by('pause').hidden && by('speed').parentElement.hidden"),true)
  win.setContentSize(340,730)

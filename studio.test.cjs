@@ -58,6 +58,11 @@ app.whenReady().then(async()=>{
  await sample(90,500)
  assert.equal((await state())[0],'Quiet bay')
  await sample(5);await sample(90)
+ await key('KeyP')
+ await sample(90,450)
+ assert.equal((await state())[0],'Quiet bay')
+ await key('KeyP')
+ await sample(5);await sample(90)
  await key('Space')
  await sample(90,450)
  assert.equal((await state())[0],'Paper sail')
@@ -68,7 +73,10 @@ app.whenReady().then(async()=>{
  assert.equal(stops,1)
  assert.equal(await run("by('switch').textContent"),'')
  assert.deepEqual((await state()).slice(0,2),['Your print','Synthetic test stopped'])
- assert.ok(await run("by('save').href.startsWith('data:image/png;base64,')&&by('cam').disabled"))
+ assert.ok(await run("document.activeElement===by('save')&&by('cam').disabled"))
+ await run(`void (HTMLAnchorElement.prototype.click=function(){
+  if(this.download==='tidepress.png')window.syntheticOutput=this.href
+ })`)
  await run("by('undo').click()")
  assert.deepEqual((await state()).slice(2),['lock'])
  await key('KeyP')
@@ -88,7 +96,9 @@ app.whenReady().then(async()=>{
   const hash=await run(`(async()=>{
    const selection=${JSON.stringify([27,9,3,1].map(divisor=>Math.floor(index/divisor)%3))}
    for(const i of selection)by('choices').children[i].click()
-   const href=by('save').href
+   window.syntheticOutput=''
+   by('save').click()
+   const href=window.syntheticOutput
    if(!href.startsWith('data:image/png;base64,'))throw Error('No PNG')
    const data=new TextEncoder().encode(href)
    by('lock').click()

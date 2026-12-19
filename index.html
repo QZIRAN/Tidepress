@@ -8,9 +8,9 @@ header,.controls,.row{display:flex;align-items:center;justify-content:space-betw
 header{border-bottom:2px solid;padding-bottom:16px}h1,h2{font: bold 46px Georgia;margin:0;letter-spacing:-2px}
 h1 span::before{content:"≈";color:#b63a22}small,b{font:bold 14px system-ui;text-transform:uppercase;letter-spacing:2px}
 main{display:grid;grid-template-columns:1.5fr 1fr;gap:4vw;align-items:center;margin:30px 0}
-canvas{width:100%;display:block;border:1px solid}figure{margin:0}figcaption{margin-top:12px}
-button,select,a{font:inherit;background:transparent;border:1.6px solid;color:inherit;border-radius:6px;padding:11px 14px;cursor:pointer}
-button:hover,a:hover{background:#ede1bf}:focus-visible{outline:4px solid #a63117;outline-offset:4px}
+canvas{width:100%;display:block;border:1px solid}#caption{margin-top:12px}
+button,select{font:inherit;background:transparent;border:1.6px solid;color:inherit;border-radius:6px;padding:11px 14px;cursor:pointer}
+button:hover{background:#ede1bf}:focus-visible{outline:4px solid #a63117;outline-offset:4px}
 #lock{background:#103945;color:white;width:100%;font-weight:bold;margin:12px 0;font-size:22px}
 #choices{display:grid;gap:6px;margin-top:16px}#choices button{text-align:left}
 [aria-current=true]{background:#ffb77b;font-weight:700}.controls{border-bottom:1px solid;padding:10px 0}
@@ -18,15 +18,15 @@ button:hover,a:hover{background:#ede1bf}:focus-visible{outline:4px solid #a63117
 #switch{display:block;font-size:16px}#switch:empty{display:none}
 #choices[hidden]{display:none}
 main>*{min-width:0}
-@media(max-width:480px){body{font-size:16px}header small{letter-spacing:1px}button,select,a{padding:10px}h2{overflow-wrap:anywhere}}#cam{background:#fff}p{margin:12px 0}a[hidden]{display:none}
+@media(max-width:480px){body{font-size:16px}header small{letter-spacing:1px}button,select{padding:10px}h2{overflow-wrap:anywhere}}#cam{background:#fff}p{margin:12px 0}
 @media(max-width:780px){main{grid-template-columns:1fr}h1,h2{font-size:36px}}
 </style>
 <header><h1><span aria-hidden="true"></span> Tidepress</h1><small>Coastal print studio &nbsp; / &nbsp; No. 01</small></header>
-<div class="controls" role="region" aria-label="Studio controls"><div><span id="mode" role="status">Manual · Camera off</span> <span id="switch"></span></div><div class="row"><button id="pause">Pause cycle</button><button id="cam">Set up live control</button></div></div><main><figure><canvas width="1200" height="1080" role="img" aria-label="Seascape preview"></canvas><figcaption id="caption"></figcaption></figure>
+<div class="controls" role="region" aria-label="Studio controls"><div><span id="mode" role="status">Manual · Camera off</span> <span id="switch"></span></div><div class="row"><button id="pause">Pause cycle</button><button id="cam">Set up live control</button></div></div><main><div><canvas width="1200" height="1080" role="img" aria-label="Seascape preview"></canvas><div id="caption" aria-hidden="true"></div></div>
 <section><div aria-live="polite" aria-atomic="true"><b id="stage"></b><h2 id="title"></h2></div>
 <div id="choices" role="group" aria-labelledby="stage"></div><button id="lock" aria-keyshortcuts="P">Lock layer · Space</button>
 <div class="row"><button id="undo">Undo</button><label>Cycle <select id="speed"><option value="3000">3 sec</option><option value="6000">6 sec</option><option value="10000">10 sec</option><option value="0">Paused</option></select></label>
-<a id="save" hidden download="tidepress.png">Save PNG · Space</a></div>
+<button id="save" hidden>Save PNG · Space</button></div>
 <p id="instructions">Press Space to lock a layer. Use arrow keys to browse, or pick a choice directly. With Lock focused, P pauses or resumes.</p></section></main>
 
 <footer><p id="hint">Optional hands-free mode uses a smile as a switch. Relax first, then smile for 0.4 seconds. Escape stops the camera. It also stops after 20 seconds without a stable signal.</p></footer>
