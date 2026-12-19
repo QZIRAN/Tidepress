@@ -40,6 +40,7 @@ function draw([sky,shore,visitor,water]){
 }
 function schedule(){
  clearInterval(cycle)
+ by('pause').textContent=+by('speed').value?'Pause cycle':'Resume cycle'
  if(!holding&&stack.length<4&&+by('speed').value)cycle=setInterval(()=>browse(1),+by('speed').value)
 }
 function render(){
@@ -53,11 +54,22 @@ function render(){
  by('choices').hidden=done
  for(const [i,button] of [...by('choices').children].entries()){
   button.hidden=done
-  if(!done){button.textContent=(i===pick?'▸ ':'　')+layers[n][i];button.setAttribute('aria-current',i===pick)}
+  if(!done){
+   button.textContent=(i===pick?'▸ ':'　')+layers[n][i]
+   button.setAttribute('aria-label',layers[n][i])
+   button.setAttribute('aria-current',i===pick)
+  }
  }
  by('undo').disabled=!n
  by('cam').disabled=done&&!live
- by('lock').textContent=done?'New print · Space':'Lock layer · Space'
+ by('pause').hidden=done
+ by('speed').parentElement.hidden=done
+ by('lock').textContent=done?'New print':'Lock layer · Space'
+ if(done)by('lock').removeAttribute('aria-keyshortcuts')
+ else by('lock').setAttribute('aria-keyshortcuts','P')
+ by('instructions').textContent=done
+  ?'Press Space on Save PNG to keep the artwork. Undo revisits the water layer. New print clears this print.'
+  :'Press Space to lock a layer. Use arrow keys to browse, or pick a choice directly. With Lock focused, P pauses or resumes.'
  by('save').hidden=!done
  if(done)by('save').href=canvas.toDataURL()
  else by('save').removeAttribute('href')
@@ -79,10 +91,12 @@ function lock(){
  else stack.push(pick)
  if(stack.length===4&&live)window.press.stop()
  pick=0;render();schedule()
+ if(stack.length===4)by('save').focus()
+ else if(!live)by('lock').focus()
 }
 for(let i=0;i<3;i++){
  const button=document.createElement('button')
- button.onclick=()=>{pick=i;lock();by('lock').focus()}
+ button.onclick=()=>{pick=i;lock();if(stack.length<4)by('lock').focus()}
  by('choices').append(button)
 }
 by('lock').onclick=lock
@@ -102,10 +116,18 @@ function toggleCycle(){
  schedule()
  by('lock').focus()
 }
+by('pause').onclick=toggleCycle
 document.onkeydown=e=>{
  if(e.key==='Escape')window.press?.stop()
  if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='SELECT')return
- if(e.code==='KeyP'&&!e.repeat)toggleCycle()
+ if(stack.length===4){
+  if(e.code==='Space'&&e.target===by('save')){
+   e.preventDefault()
+   if(!e.repeat)by('save').click()
+  }
+  return
+ }
+ if(e.code==='KeyP'&&!e.repeat&&document.activeElement===by('lock'))toggleCycle()
  if(e.code==='Space'&&(!e.target.closest('button,a')||e.target===by('lock'))){e.preventDefault();if(!e.repeat)lock()}
  if(['ArrowLeft','ArrowRight'].includes(e.key)){
   e.preventDefault()
