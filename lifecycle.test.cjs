@@ -69,7 +69,7 @@ test('stop revokes a pending request and repeated clicks prompt once',async()=>{
  assert.equal(h.dialogs.length,1)
  assert.equal(h.sessions.length,0)
 })
-test('synthetic SDK packet reaches renderer only as a switch and score',async()=>{
+test('synthetic SDK packet reaches renderer only as a switch event and phase',async()=>{
  const h=await harness()
  h.request();await settle()
  const sdk=h.sessions[0]
@@ -77,7 +77,7 @@ test('synthetic SDK packet reaches renderer only as a switch and score',async()=
  assert.equal(sdk.started,true)
  const expression=[0,90,90].map((confidence,i)=>({stable:true,timestamp:500000*i,scores:[{type:5,confidence}]}))
  sdk.emit('metrics',Metrics.encode({face:{expression}}).finish())
- assert.equal(JSON.stringify(h.messages.at(-1)),JSON.stringify({live:true,hit:true,value:90,phase:'release'}))
+ assert.equal(JSON.stringify(h.messages.at(-1)),JSON.stringify({live:true,hit:true,phase:'release'}))
  h.request('stop');await settle()
 })
 for(const event of ['stop','blur','close','timeout','render-process-gone','did-start-loading','error','bad packet','start failure']){
@@ -136,4 +136,36 @@ test('slow shutdown blocks another session and discards late callbacks',async()=
  assert.equal(h.messages.at(-1).status,'Stopping…')
  drain.resolve();await settle()
  assert.equal(h.messages.at(-1).status,'Camera off')
+})
+test('only fresh stable input extends the inactivity timeout, never the hard limit',async()=>{
+ const h=await harness()
+ h.request();await settle()
+ const sdk=h.sessions[0]
+ const timer=ms=>[...h.timers].find(([,delay])=>delay===ms)?.[0]
+ const hard=timer(120000), initial=timer(20000)
+ assert.ok(initial&&hard)
+ function emit(timestamp,stable){
+  const expression=[{timestamp,stable,scores:[{type:5,confidence:8}]}]
+  sdk.emit('metrics',Metrics.encode({face:{expression}}).finish())
+ }
+ emit(100,true)
+ const renewed=timer(20000)
+ assert.ok(renewed&&renewed!==initial)
+ emit(100,true)
+ emit(200,false)
+ sdk.emit('metrics',Buffer.alloc(0))
+ assert.equal(timer(20000),renewed)
+ assert.equal(timer(120000),hard)
+ for(const message of h.messages){
+  assert.ok(message.live)
+  assert.ok(Object.keys(message).every(k=>['live','hit','phase'].includes(k)))
+ }
+ renewed();await settle()
+ assert.equal(sdk.destroyed,1)
+ assert.equal(h.timers.size,0)
+ assert.match(h.messages.at(-1).status,/No stable signal/)
+ h.request();await settle()
+ renewed();hard();await settle()
+ assert.equal(h.sessions[1].destroyed,0)
+ h.request('stop');await settle()
 })

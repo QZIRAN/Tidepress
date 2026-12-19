@@ -2,7 +2,7 @@ const {app,BrowserWindow,ipcMain,dialog}=require('electron')
 const path=require('node:path')
 const key=process.env.PRESAGE_API_KEY
 delete process.env.PRESAGE_API_KEY
-let win,active,closing,timer,pending
+let win,active,closing,timer,pending,signalTimeout
 function send(data){
  // Renderer loss must never interrupt camera teardown.
  try{
@@ -15,6 +15,7 @@ async function stop(reason='Camera off'){
  pending=null
  if(closing)return closing
  clearTimeout(timer)
+ clearTimeout(signalTimeout)
  const old=active
  active=null
  if(!old)return send({status:reason})
@@ -30,7 +31,7 @@ ipcMain.on('start',async event=>{
  const request=pending=Symbol()
  let decision
  try{
-  decision=await dialog.showMessageBox(win,{type:'question',title:'Camera permission',message:'Use the default camera for up to two minutes?',detail:'Only continue alone, with your own consent and confirmed free credits. Presage authenticates online and meters use. Requests may be linked to your account. Expression analysis runs locally. SDK telemetry is disabled. No recording or AI insights. Escape stops capture.',buttons:['Cancel','I consent · start camera'],defaultId:0,cancelId:0})
+  decision=await dialog.showMessageBox(win,{type:'question',title:'Camera permission',message:'Use the default camera for up to two minutes?',detail:'Only continue alone, with your own consent and confirmed free credits. Presage authenticates online and meters use. Requests may be linked to your account. Expression analysis runs locally. Only switch states reach the interface. Capture stops after 20 seconds without a stable signal. SDK telemetry is disabled. No recording or AI insights. Escape stops capture.',buttons:['Cancel','I consent · start camera'],defaultId:0,cancelId:0})
  }catch{
   if(pending===request)stop('Camera off · consent unavailable')
   return
@@ -43,19 +44,31 @@ ipcMain.on('start',async event=>{
   const {gate,options}=require('./signal.cjs')
   const read=gate()
   const sdk=active=new SmartSpectraSDK({...options,apiKey:key})
+  function watchSignal(){
+   clearTimeout(signalTimeout)
+   signalTimeout=setTimeout(()=>{
+    if(active===sdk)stop('Camera off · No stable signal for 20 seconds. Try better lighting or use Space.')
+   },20000)
+  }
   sdk.on('metrics',buf=>{
    if(active!==sdk)return
    try{
     const sample=read(buf)
-    if(sample)send({live:true,...sample})
+    if(!sample)return
+    const {hit,phase}=sample
+    if(phase!=='waiting')watchSignal()
+    send({live:true,hit,phase})
    }catch{stop('Stopped · invalid packet')}
   })
   sdk.on('error',()=>{if(active===sdk)stop('Stopped · check camera, key and credits')})
   sdk.useCamera(CameraSelection.default)
-  send({live:true,value:null})
+  send({live:true,phase:'waiting'})
   if(active!==sdk)return
   sdk.start()
-  if(active===sdk)timer=setTimeout(()=>stop(),120000)
+  if(active===sdk){
+   timer=setTimeout(()=>{if(active===sdk)stop('Camera off · Two-minute limit reached')},120000)
+   watchSignal()
+  }
  }catch{stop('Camera unavailable · check setup')}
 })
 app.whenReady().then(()=>{

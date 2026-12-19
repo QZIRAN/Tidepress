@@ -124,12 +124,13 @@ if(!window.press){
   holding:'Holding · Keep smiling',
   release:'Relax to rearm'
  }
- function showSignal(phase,value){
+ function showSignal(phase){
   const shouldHold=phase==='holding'&&!ignoreHold
   if(shouldHold!==holding){holding=shouldHold;schedule()}
-  const status='Camera on · '+(ignoreHold?'Relax to rearm':prompts[phase])
+  const status='Camera on · '+(ignoreHold&&phase!=='waiting'?'Relax to rearm':prompts[phase])
   if(by('mode').textContent!==status)by('mode').textContent=status
-  by('switch').textContent=value==null?'':'SmartSpectra HAPPY '+value+'%'
+  const label=phase==='waiting'?'Check lighting or use Space':'SmartSpectra · Expression switch'
+  if(by('switch').textContent!==label)by('switch').textContent=label
  }
  window.press.listen(data=>{
   clearTimeout(stale)
@@ -150,8 +151,8 @@ if(!window.press){
    holding=false
    lock()
   }
-  showSignal(data.phase??'waiting',data.value)
-  stale=setTimeout(()=>showSignal('waiting',null),1500)
+  showSignal(data.phase??'waiting')
+  stale=setTimeout(()=>showSignal('waiting'),1500)
  })
 }
 render();schedule()

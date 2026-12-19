@@ -28,3 +28,22 @@ test('hold state survives duplicates, resets on bad data and requires a new rele
  assert.equal(read(packet(1199,70)).hit,false)
  assert.equal(read(packet(1200,70)).hit,true)
 })
+test('an arrival gap cancels a hold even when sample timestamps are close',()=>{
+ let clock=0
+ const read=gate(()=>clock)
+ read(packet(0,10))
+ read(packet(100,85))
+ clock=1500
+ assert.deepEqual(read(packet(500,85)),{hit:false,phase:'release'})
+ assert.equal(read(packet(600,20)).phase,'ready')
+ assert.equal(read(packet(700,85)).phase,'holding')
+ assert.deepEqual(read(packet(1100,85)),{hit:true,phase:'release'})
+})
+test('decoder drops all numeric measurements and malformed confidence fails closed',()=>{
+ const read=gate()
+ for(const [i,score] of [0,2,50,89,99,NaN,Infinity,101,-1].entries()){
+  const state=read(packet(i*100,score))
+  assert.deepEqual(Object.keys(state).sort(),['hit','phase'])
+  if(!(score>=0&&score<=100))assert.deepEqual(state,{hit:false,phase:'waiting'})
+ }
+})

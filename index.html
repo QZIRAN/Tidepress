@@ -15,7 +15,7 @@ button:hover,a:hover{background:#ede1bf}:focus-visible{outline:4px solid #a63117
 #choices{display:grid;gap:6px;margin-top:16px}#choices button{text-align:left}
 [aria-current=true]{background:#ffb77b;font-weight:700}footer{border-bottom:1px solid;padding:10px 0}
 #mode{font-weight:bold}
-#switch{font-size:16px}#switch:empty{display:none}
+#switch{display:block;font-size:16px}#switch:empty{display:none}
 #choices[hidden]{display:none}
 main>*{min-width:0}
 @media(max-width:480px){body{font-size:16px}header small{letter-spacing:1px}button,select,a{padding:10px}h2{overflow-wrap:anywhere}}#cam{background:#fff}p{margin:12px 0}a[hidden]{display:none}
@@ -29,6 +29,6 @@ main>*{min-width:0}
 <a id="save" hidden download="tidepress.png">Save PNG</a></div>
 <p>Press Space as each layer comes around, or pick it directly. Use arrow keys to browse. Press P to pause or resume.</p></section></main>
 
-<p id="hint">Optional hands-free mode uses a smile as a switch. Relax first, then smile for 0.4 seconds. Escape stops the camera.</p>
+<p id="hint">Optional hands-free mode uses a smile as a switch. Relax first, then smile for 0.4 seconds. Escape stops the camera. It also stops after 20 seconds without a stable signal.</p>
 <script src="studio.js"></script></html>
 
